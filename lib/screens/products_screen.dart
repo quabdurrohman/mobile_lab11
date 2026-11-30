@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../bloc/search_bloc.dart';
+import '../cubit/add_product_cubit.dart';
 import '../cubit/details_cubit.dart';
 import '../cubit/products_cubit.dart';
 import '../cubit/products_state.dart';
 import '../data/product_api.dart';
 import '../models/product.dart';
 import '../widgets/product_tile.dart';
+import 'add_product_screen.dart';
 import 'details_screen.dart';
 import 'search_screen.dart';
 
@@ -36,12 +38,28 @@ class ProductsScreen extends StatelessWidget {
     );
   }
 
+  void _openAdd(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider(
+          create: (c) => AddProductCubit(c.read<ProductApi>()),
+          child: const AddProductScreen(),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Products'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.add),
+            tooltip: 'Add product',
+            onPressed: () => _openAdd(context),
+          ),
           IconButton(
             icon: const Icon(Icons.search),
             onPressed: () => _openSearch(context),

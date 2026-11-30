@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../models/added_product.dart';
 import '../models/product.dart';
 import '../models/product_page.dart';
 
@@ -20,29 +21,44 @@ class ProductApi {
   final http.Client _client;
   static const _host = 'dummyjson.com';
 
-  // GET /products?limit=20&skip=0
   Future<ProductPage> getProducts({int limit = 20, int skip = 0}) async {
     final uri = Uri.https(_host, '/products', {'limit': '$limit', 'skip': '$skip'});
     return ProductPage.fromJson(await _get(uri));
   }
 
-  // GET /products/1
   Future<Product> getProduct(int id) async {
     final uri = Uri.https(_host, '/products/$id');
     return Product.fromJson(await _get(uri));
   }
 
-  // GET /products/search?q=phone
   Future<ProductPage> search(String query) async {
     final uri = Uri.https(_host, '/products/search', {'q': query});
     return ProductPage.fromJson(await _get(uri));
   }
 
-  // The ONLY place that talks HTTP and decodes JSON
-  Future<Map<String, dynamic>> _get(Uri uri) async {
+  // Stretch 3: POST with a JSON body
+  Future<AddedProduct> addProduct({
+    required String title,
+    required double price,
+    required String description,
+  }) async {
+    final uri = Uri.https(_host, '/products/add');
+    final json = await _send(
+      () => _client.post(
+        uri,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'title': title, 'price': price, 'description': description}),
+      ),
+    );
+    return AddedProduct.fromJson(json);
+  }
+
+  Future<Map<String, dynamic>> _get(Uri uri) => _send(() => _client.get(uri));
+
+  Future<Map<String, dynamic>> _send(Future<http.Response> Function() request) async {
     final http.Response response;
     try {
-      response = await _client.get(uri).timeout(const Duration(seconds: 10));
+      response = await request().timeout(const Duration(seconds: 10));
     } on TimeoutException {
       throw const ApiException('The server is taking too long. Please try again.');
     } on http.ClientException {
@@ -52,7 +68,7 @@ class ProductApi {
     if (response.statusCode == 404) {
       throw const ApiException('We could not find that product.');
     }
-    if (response.statusCode != 200) {
+    if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException('Server error (${response.statusCode}). Please try again later.');
     }
 
